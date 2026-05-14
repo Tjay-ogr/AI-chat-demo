@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elite Auto Detailing AI Assistant</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <aside class="side-panel">
+      <div class="logo">ELITE <span>AI</span></div>
+      <p class="tagline">
+        Premium auto detailing assistant powered by intelligent automation.
+      </p>
+
+      <div class="features">
+        <div class="feature">
+          <strong>Premium Service</strong>
+          <p>Answers questions about detailing, ceramic coating, and paint correction.</p>
+        </div>
+
+        <div class="feature">
+          <strong>Smart Booking</strong>
+          <p>Collects customer information and guides visitors to appointment booking.</p>
+        </div>
+
+        <div class="feature">
+          <strong>24/7 Assistance</strong>
+          <p>Responds instantly after hours, on weekends, and during busy periods.</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <h2>24/7</h2>
+        <p>AI customer support</p>
+      </div>
+    </aside>
+
+    <main class="chat-panel">
+      <div class="header">
+        <h1>Elite Auto Detailing <span>AI Assistant</span></h1>
+        <p>Ask about pricing, services, and appointments.</p>
+      </div>
+
+      <div class="chat-header">
+        <div class="chat-title">ELITE AI ASSISTANT</div>
+        <div class="online">● Online</div>
+      </div>
+
+      <div id="chat"></div>
+
+      <div class="input-row">
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="How much is a full detail for my SUV?"
+        />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+
+      <div class="footer-note">Secure · Private · AI Powered</div>
+    </main>
+  </div>
+
+  <script>
+    const webhookUrl = "https://wilmg.app.n8n.cloud/webhook/wilmg-ai-chat";
+
+    let chatHistory = [];
+
+    function formatMessage(text) {
+      return text.replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        '<br><a class="booking-button" href="$2" target="_blank" rel="noopener noreferrer">📅 $1</a>'
+      );
+    }
+
+    function addMessage(sender, text, className) {
+      const chat = document.getElementById("chat");
+      const div = document.createElement("div");
+      div.className = "message";
+      div.innerHTML =
+        `<span class="${className}">${sender}:</span> ${formatMessage(text)}`;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("messageInput");
+      const message = input.value.trim();
+
+      if (!message) return;
+
+      addMessage("You", message, "user");
+      input.value = "";
+
+      chatHistory.push({
+        role: "user",
+        content: message
+      });
+
+      try {
+        const response = await fetch(webhookUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message,
+            history: chatHistory
+          })
+        });
+
+        const data = await response.json();
+        const reply = data.reply || "No response received.";
+
+        addMessage("AI Assistant", reply, "ai");
+
+        chatHistory.push({
+          role: "assistant",
+          content: reply
+        });
+      } catch (error) {
+        addMessage("AI Assistant", "Error connecting to AI.", "ai");
+      }
+    }
+
+    document
+      .getElementById("messageInput")
+      .addEventListener("keypress", function (event) {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      });
+  </script>
+</body>
+</html>
